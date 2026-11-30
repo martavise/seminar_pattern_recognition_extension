@@ -1,0 +1,9 @@
+baseline ; C:\Users\Benjamin\Documents\Marta\vsr_phm\runs\glips_baseline\ckpt.best.pth ;
+n2  ; C:\Users\Benjamin\Documents\Marta\vsr_phm\runs\glips_n2\ckpt.best.pth  ; --h --n 2
+n4  ; C:\Users\Benjamin\Documents\Marta\vsr_phm\runs\glips_n4\ckpt.best.pth  ; --h --n 4
+n8  ; C:\Users\Benjamin\Documents\Marta\vsr_phm\runs\glips_n8\ckpt.best.pth  ; --h --n 8
+n16 ; C:\Users\Benjamin\Documents\Marta\vsr_phm\runs\glips_n16\ckpt.best.pth ; --h --n 16
+
+
+n4_aware  ; runs\glips_n4_aware\ckpt.best.pth  ; --h --n 4
+n16_aware ; runs\glips_n16_aware\ckpt.best.pth ; --h --n 16
