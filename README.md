@@ -18,4 +18,4 @@ The scope of this project is to investigate the robustness of Hypercomplex Neura
 
 ---
 
-*This is not a standalone project, but an addition to the original one (some classes and the original structure are still needed)*
+**This is not a standalone project, but an addition to the original one (some classes and the original structure are still needed as well as an equivalent environment)**
