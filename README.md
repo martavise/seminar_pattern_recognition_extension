@@ -13,3 +13,9 @@ This document lists every place where the code used in this project differs from
 
 In the folder Adaptations one can find a detailed description of the changes made. 
 The scope of this project is to investigate the robustness of Hypercomplex Neural Networks in the context of the Seminar Patter Recognition offered by the University of Bern. 
+
+
+
+---
+
+*This is not a standalone project, but an addition to the original one (some classes and the original structure are still needed)*
