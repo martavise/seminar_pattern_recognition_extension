@@ -1,22 +1,22 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-Valuta in serie piu' modelli sul test set con tutte le distorsioni e tutti i livelli,
-lanciando main.py --test per ogni combinazione, e raccoglie i risultati in un CSV.
+Evaluates multiple models in series on the test set with all distortions and levels,
+running main.py --test for every combination and collecting the results in a CSV file.
 
-Il file dei modelli (--models-file) ha una riga per modello, nel formato
-    nome ; percorso del checkpoint ; opzioni del modello
-ad esempio
+The models file (--models-file) contains one row per model in the format:
+    name ; checkpoint path ; model options
+for example
     baseline ; runs\\glips_baseline\\ckpt.best.pth ;
     n4       ; runs\\glips_n4\\ckpt.best.pth       ; --h --n 4
     n16      ; runs\\glips_n16\\ckpt.best.pth      ; --h --n 16
     n16_aware; runs\\glips_n16_aware\\ckpt.best.pth; --h --n 16
-Le opzioni devono essere le stesse usate per addestrare quel modello (--h, --n, --f, --ablate_b, ...).
-Le righe che iniziano con # vengono ignorate.
+The options must match those used to train the model (--h, --n, --f, --ablate_b, ...).
+Rows beginning with # are ignored.
 
-Lo script si puo' interrompere e rilanciare: le combinazioni gia' presenti nel CSV vengono saltate.
+The script can be stopped and rerun: combinations already present in the CSV are skipped.
 
-Esempio:
+Example:
   python run_distortion_eval.py --models-file modelli.txt --data-dir "C:\\...\\rois" ^
       --annonation-direc "C:\\...\\annotations" --label-path "C:\\...\\GLipsWordsSortedList.txt"
 """

@@ -1,22 +1,22 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-Calcola i 68 landmark facciali per ogni video GLips e li salva nel formato atteso da
-preprocessing/crop_mouth_from_video.py di vsr_phm:
+Computes the 68 facial landmarks for every GLips video and saves them in the format
+expected by preprocessing/crop_mouth_from_video.py from vsr_phm:
 
-  <landmark-dir>/<parola>/<partizione>/<nome>.pkl
-  contenuto: lista con un elemento per fotogramma, ognuno
-             - numpy.ndarray (68, 2) con le coordinate (x, y) in pixel, oppure
-             - None se nel fotogramma non e' stato trovato un volto
-               (lo script di ritaglio interpola questi fotogrammi)
+  <landmark-dir>/<word>/<partition>/<name>.pkl
+  content: a list with one element per frame, each containing
+           - a numpy.ndarray (68, 2) with the (x, y) coordinates in pixels, or
+           - None if no face was detected in the frame
+             (the mouth-cropping script interpolates these frames)
 
-Usa la libreria face-alignment (rilevatore SFD + rete FAN 2D) sulla GPU.
-Il rilevamento dei volti e' fatto in batch su tutti i fotogrammi di un video.
-Se ci sono piu' volti nell'inquadratura viene tenuto il piu' grande.
+Uses the face-alignment library (SFD detector + 2D FAN network) on the GPU.
+Face detection is performed in batches across all frames of a video.
+If multiple faces appear in the frame, the largest one is retained.
 
-Lo script si puo' interrompere e rilanciare: i video gia' elaborati vengono saltati.
+The script can be stopped and rerun: videos already processed are skipped.
 
-Esempio (Windows):
+Example (Windows):
   python glips_landmarks.py --video-dir    "C:\\...\\GLips_lrw\\videos" ^
                             --csv          "C:\\...\\GLips_lrw\\glips_files.csv" ^
                             --landmark-dir "C:\\...\\GLips_lrw\\landmarks"
@@ -34,39 +34,39 @@ import torch
 
 try:
     from tqdm import tqdm
-except ImportError:  # tqdm e' facoltativo
+except ImportError:  # tqdm is optional
     tqdm = None
 
 import face_alignment
 
 
 def parse_args():
-    p = argparse.ArgumentParser(description='Landmark a 68 punti per GLips (formato vsr_phm)')
-    p.add_argument('--video-dir', required=True, help='cartella videos creata da prepare_glips.py')
-    p.add_argument('--csv', required=True, help='glips_files.csv creato da prepare_glips.py')
-    p.add_argument('--landmark-dir', required=True, help='dove salvare i file .pkl')
-    p.add_argument('--device', default='cuda', help="'cuda' (default) oppure 'cpu'")
+    p = argparse.ArgumentParser(description='68-point landmarks for GLips (vsr_phm format)')
+    p.add_argument('--video-dir', required=True, help='videos folder created by prepare_glips.py')
+    p.add_argument('--csv', required=True, help='glips_files.csv created by prepare_glips.py')
+    p.add_argument('--landmark-dir', required=True, help='where to save .pkl files')
+    p.add_argument('--device', default='cuda', help="'cuda' (default) or 'cpu'")
     p.add_argument('--det-batch', type=int, default=32,
-                   help='fotogrammi per batch nel rilevatore di volti (riduci se la GPU va in memoria piena)')
+                   help='frames per batch in the face detector (reduce if the GPU runs out of memory)')
     p.add_argument('--partition', default=None, choices=['train', 'val', 'test'],
-                   help='(opzionale) elabora solo questa partizione')
-    p.add_argument('--overwrite', action='store_true', help='ricalcola anche i .pkl gia\' esistenti')
+                   help='(optional) process only this partition')
+    p.add_argument('--overwrite', action='store_true', help='recalculate existing .pkl files too')
     return p.parse_args()
 
 
 def build_model(device):
     lt = face_alignment.LandmarksType
-    landmarks_type = getattr(lt, 'TWO_D', None) or getattr(lt, '_2D')  # nomi diversi tra versioni
+    landmarks_type = getattr(lt, 'TWO_D', None) or getattr(lt, '_2D')  # names differ between versions
     kwargs = dict(device=device, face_detector='sfd', flip_input=False)
     try:
-        # le versioni recenti provano torch.compile, che su Windows non e' supportato
+        # Recent versions try torch.compile, which is not supported on Windows
         return face_alignment.FaceAlignment(landmarks_type, compile=False, **kwargs)
     except TypeError:
         return face_alignment.FaceAlignment(landmarks_type, **kwargs)
 
 
 def read_frames(path):
-    """Legge i fotogrammi esattamente come fa lo script di ritaglio (cv2, BGR)."""
+    """Reads frames exactly as the cropping script does (cv2, BGR)."""
     cap = cv2.VideoCapture(path)
     frames = []
     while cap.isOpened():
@@ -82,14 +82,14 @@ def read_frames(path):
 def video_landmarks(fa, frames_bgr, device, det_batch):
     rgb = [cv2.cvtColor(f, cv2.COLOR_BGR2RGB) for f in frames_bgr]
 
-    # 1) rilevamento volti in batch
+    # 1) Batch face detection
     boxes = []
     for s in range(0, len(rgb), det_batch):
         chunk = np.stack(rgb[s:s + det_batch])
         tensor = torch.from_numpy(chunk).permute(0, 3, 1, 2).float().to(device)
         boxes.extend(fa.face_detector.detect_from_batch(tensor))
 
-    # 2) landmark sul volto piu' grande di ogni fotogramma
+    # 2) Landmarks for the largest face in each frame
     landmarks = []
     for img, faces in zip(rgb, boxes):
         faces = [b for b in faces if b is not None and len(b) >= 4]
@@ -110,17 +110,17 @@ def video_landmarks(fa, frames_bgr, device, det_batch):
 def main():
     args = parse_args()
     if args.device.startswith('cuda') and not torch.cuda.is_available():
-        sys.exit('CUDA non disponibile: installa PyTorch con supporto CUDA oppure usa --device cpu')
+        sys.exit('CUDA unavailable: install PyTorch with CUDA support or use --device cpu')
 
     with open(args.csv, encoding='utf-8') as f:
         entries = [l.strip().split(',')[0] for l in f if l.strip()]
     if args.partition:
         entries = [e for e in entries if e.split('/')[-2] == args.partition]
 
-    print(f'Video da elaborare: {len(entries)}')
+    print(f'Videos to process: {len(entries)}')
     fa = build_model(args.device)
 
-    no_face_log = os.path.join(args.landmark_dir, 'video_senza_volto.txt')
+    no_face_log = os.path.join(args.landmark_dir, 'videos_without_faces.txt')
     os.makedirs(args.landmark_dir, exist_ok=True)
     n_done = n_skip = n_noface = n_err = frames_missing = frames_total = 0
     t0 = time.time()
@@ -135,11 +135,11 @@ def main():
         try:
             frames = read_frames(video_path)
             if not frames:
-                raise RuntimeError('impossibile leggere il video')
+                raise RuntimeError('unable to read the video')
             lms = video_landmarks(fa, frames, args.device, args.det_batch)
-        except Exception as e:  # un video difettoso non deve fermare tutto
+        except Exception as e:  # a damaged video should not stop everything
             n_err += 1
-            print(f'\nERRORE {entry}: {e}')
+            print(f'\nERROR {entry}: {e}')
             continue
 
         missing = sum(l is None for l in lms)
@@ -152,7 +152,7 @@ def main():
 
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
         tmp = out_path + '.tmp'
-        with open(tmp, 'wb') as f:  # scrittura atomica: niente .pkl corrotti se si interrompe
+        with open(tmp, 'wb') as f:  # atomic write: no corrupted .pkl if interrupted
             pickle.dump(lms, f)
         os.replace(tmp, out_path)
         n_done += 1
@@ -161,13 +161,13 @@ def main():
             rate = n_done / max(time.time() - t0, 1e-6)
             print(f'{i}/{len(entries)}  ({rate:.1f} video/s)')
 
-    print(f'\nElaborati: {n_done}, gia\' presenti: {n_skip}, errori: {n_err}, '
-          f'senza alcun volto: {n_noface}')
+    print(f'\nProcessed: {n_done}, already present: {n_skip}, errors: {n_err}, '
+          f'without any face: {n_noface}')
     if frames_total:
-        print(f'Fotogrammi senza volto: {frames_missing}/{frames_total} '
+        print(f'Frames without a face: {frames_missing}/{frames_total} '
               f'({100 * frames_missing / frames_total:.2f}%)')
     if n_noface:
-        print(f'Elenco dei video senza volto: {no_face_log}')
+        print(f'List of videos without a face: {no_face_log}')
 
 
 if __name__ == '__main__':

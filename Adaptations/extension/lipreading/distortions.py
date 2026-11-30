@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-Distorsioni visive applicate ai ritagli della bocca (.npz) al momento del caricamento.
+Visual distortions applied to mouth crops (.npz) at load time.
 
-I dati arrivano come array uint8 di forma (T, 96, 96), cioe' prima della normalizzazione
-e del ritaglio 88x88. Ogni distorsione e' la stessa su tutti i fotogrammi del video
-(stessa intensita'), come avverrebbe in una ripresa reale.
+The data arrives as a uint8 array with shape (T, 96, 96), i.e. before normalization
+and the 88x88 crop. Each distortion is the same across all frames in the video
+(same intensity), as it would be in a real recording.
 
-Tipi e livelli (1 = lieve ... 5 = forte):
-  noise      rumore gaussiano, deviazione standard in livelli di grigio (scala 0-255)
-  blur       sfocatura gaussiana, sigma in pixel
+Types and levels (1 = mild ... 5 = strong):
+  noise      Gaussian noise, standard deviation in grayscale levels (0-255 scale)
+  blur       Gaussian blur, sigma in pixels
 """
 import zlib
 
@@ -22,7 +22,7 @@ LEVELS = {
     'blur':      [0.5, 1.0, 1.5, 2.5, 4.0],
 }
 
-CROP = 88          # lato della zona che il modello vede (ritaglio centrale/casuale 88x88)
+CROP = 88          # side length of the region seen by the model (88x88 central/random crop)
 
 
 def _noise(frames, sigma, rng):
@@ -39,7 +39,7 @@ _FUNCS = {'noise': _noise, 'blur': _blur}
 
 
 def apply_distortion(frames, kind, level, rng):
-    """frames: uint8 (T, H, W); kind: uno di KINDS; level: 1..5; rng: numpy Generator."""
+    """frames: uint8 (T, H, W); kind: one of KINDS; level: 1..5; rng: numpy Generator."""
     if kind in (None, 'none') or level == 0:
         return frames
     if kind not in _FUNCS:
@@ -50,6 +50,6 @@ def apply_distortion(frames, kind, level, rng):
 
 
 def fixed_rng(filename, seed):
-    """Generatore deterministico per un file: ogni modello vede esattamente la stessa distorsione."""
+    """Deterministic generator for a file: every model sees exactly the same distortion."""
     name = filename.replace('\\', '/').split('/')[-1]
     return np.random.default_rng([seed, zlib.crc32(name.encode('utf-8'))])

@@ -1,28 +1,27 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-Converte i metadati .txt di GLips nel formato letto da lipreading/dataset.py di vsr_phm.
+Converts GLips .txt metadata into the format read by vsr_phm's lipreading/dataset.py.
 
-Il codice originale (formato LRW) legge la durata della parola cosi':
-    float( info[4].split(' ')[1] )      # quinta riga, secondo elemento
-mentre GLips la riporta alla quarta riga come
-    "Duration of utterance in seconds: 0.539"
+The original code (LRW format) reads the word duration as follows:
+    float( info[4].split(‘ ’)[1] )      # fifth line, second element
+while GLips reports it on the fourth line as
+    “Duration of utterance in seconds: 0.539”
 
-Lo script legge i .txt dalla cartella videos creata da prepare_glips.py e scrive
-file NUOVI in una cartella separata (i .txt in videos sono collegati agli originali
-GLips: modificarli cambierebbe anche quelli). I file creati contengono solo ASCII,
-cosi' non ci sono problemi di codifica su Windows:
+The script reads the .txt files from the “videos” folder created by prepare_glips.py and writes
+NEW files to a separate folder (the .txt files in “videos” are linked to the original
+GLips files: 
 
-    Text: <parola>
-    Start: <inizio in secondi nel video originale>
-    End: <fine in secondi nel video originale>
+    Text: <word>
+    Start: <startpoint (in seconds) in the original video>
+    End: <endpoint (in seconds) in the original video>
     Source: GLips
-    Duration: <durata> seconds
+    Duration: <duration> seconds
 
-Esempio (Windows):
+example (Windows):
   python convert_glips_metadata.py --video-dir "C:\\...\\GLips_lrw\\videos" ^
                                    --out-dir   "C:\\...\\GLips_lrw\\annotations"
-Poi in main.py:  --annonation-direc "C:\\...\\GLips_lrw\\annotations"
+Then in main.py:  --annonation-direc "C:\\...\\GLips_lrw\\annotations"
 """
 import argparse
 import os

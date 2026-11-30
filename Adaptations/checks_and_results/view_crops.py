@@ -1,13 +1,12 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-Salva in un'immagine PNG alcuni ritagli della bocca (.npz) per controllarli a occhio.
+Saves several mouth crops (.npz) to a PNG image for visual inspection.
 
-Ogni riga dell'immagine e' un video: 6 fotogrammi distribuiti lungo i 29,
-con il nome del file a sinistra. Ogni ritaglio dovrebbe mostrare una bocca
-centrata, in scala di grigi, 96x96.
+Each row in the image represents one video: 6 frames distributed across the 29 frames,
+with the filename on the left. Each crop should show a centered, grayscale, 96x96 mouth.
 
-Esempio:
+Example:
   python view_crops.py --rois-dir "C:\\...\\GLips_lrw\\rois" --out controllo_ritagli.png
   python view_crops.py --rois-dir "C:\\...\\GLips_lrw\\rois" --word aber --n 8
 """
@@ -21,18 +20,18 @@ import numpy as np
 
 
 def main():
-    p = argparse.ArgumentParser(description='Griglia di controllo dei ritagli .npz')
-    p.add_argument('--rois-dir', required=True, help='cartella rois creata dal ritaglio')
-    p.add_argument('--out', default='controllo_ritagli.png', help='immagine PNG da creare')
-    p.add_argument('--n', type=int, default=12, help='numero di video da mostrare')
-    p.add_argument('--word', default=None, help='(opzionale) solo questa parola (nome cartella)')
+    p = argparse.ArgumentParser(description='Inspection grid for .npz crops')
+    p.add_argument('--rois-dir', required=True, help='rois folder created by the cropping step')
+    p.add_argument('--out', default='crop_inspection.png', help='PNG image to create')
+    p.add_argument('--n', type=int, default=12, help='number of videos to display')
+    p.add_argument('--word', default=None, help='(optional) only this word (directory name)')
     p.add_argument('--seed', type=int, default=0)
     args = p.parse_args()
 
     pattern = os.path.join(args.rois_dir, args.word or '*', '*', '*.npz')
     files = glob.glob(pattern)
     if not files:
-        raise SystemExit(f'Nessun file .npz trovato in {pattern}')
+        raise SystemExit(f'No .npz files found in {pattern}')
     random.Random(args.seed).shuffle(files)
     files = files[:args.n]
 
@@ -40,8 +39,8 @@ def main():
     for fp in files:
         data = np.load(fp)['data']
         rel = os.path.relpath(fp, args.rois_dir).replace('\\', '/')
-        print(f'{rel}: forma {data.shape}, tipo {data.dtype}, min {data.min()}, max {data.max()}')
-        if data.ndim == 4:                       # ritagli a colori (senza --convert-gray)
+        print(f'{rel}: shape {data.shape}, dtype {data.dtype}, min {data.min()}, max {data.max()}')
+        if data.ndim == 4:                       # color crops (without --convert-gray)
             data = np.stack([cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) for f in data])
         idx = np.linspace(0, len(data) - 1, 6).round().astype(int)
         frames = [cv2.resize(data[i].astype(np.uint8), (96 * scale, 96 * scale)) for i in idx]
@@ -58,7 +57,7 @@ def main():
         rows.append(np.full((4, rows[-1].shape[1]), 255, np.uint8))
 
     cv2.imwrite(args.out, np.vstack(rows))
-    print(f'\nImmagine salvata: {os.path.abspath(args.out)}')
+    print(f'\nImage saved: {os.path.abspath(args.out)}')
 
 
 if __name__ == '__main__':

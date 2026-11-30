@@ -1,14 +1,14 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-Controlla tutti i file .pkl dei landmark e trova quelli danneggiati
-(ad esempio da uno spegnimento improvviso del PC: file pieni di zeri o troncati).
+Checks all landmark .pkl files and finds those that are damaged
+(for example, because of an unexpected PC shutdown: files filled with zeros or truncated).
 
-Senza --delete elenca soltanto i file danneggiati.
-Con --delete li cancella: poi basta rilanciare lo script dei landmark, che
-ricalcola solo i file mancanti, e infine il ritaglio della bocca.
+Without --delete, it only lists the damaged files.
+With --delete, it removes them. Then rerun the landmark script, which
+recalculates only the missing files, followed by the mouth-cropping script.
 
-Esempio:
+Example:
   python check_landmarks.py --landmark-dir "C:\\...\\GLips_lrw\\landmarks"
   python check_landmarks.py --landmark-dir "C:\\...\\GLips_lrw\\landmarks" --delete
 """
@@ -31,9 +31,9 @@ def is_valid(path):
 
 
 def main():
-    p = argparse.ArgumentParser(description='Trova (e cancella) i .pkl dei landmark danneggiati')
+    p = argparse.ArgumentParser(description='Find (and delete) damaged landmark .pkl files')
     p.add_argument('--landmark-dir', required=True)
-    p.add_argument('--delete', action='store_true', help='cancella i file danneggiati e i .tmp rimasti')
+    p.add_argument('--delete', action='store_true', help='delete damaged files and leftover .tmp files')
     args = p.parse_args()
 
     n_ok, bad, tmp = 0, [], []
@@ -48,19 +48,19 @@ def main():
                 else:
                     bad.append(path)
 
-    print(f'File validi: {n_ok}')
-    print(f'File danneggiati: {len(bad)}')
+    print(f'Valid files: {n_ok}')
+    print(f'Damaged files: {len(bad)}')
     for b in bad:
         print('  ' + b)
     if tmp:
-        print(f'File temporanei rimasti: {len(tmp)}')
+        print(f'Leftover temporary files: {len(tmp)}')
 
     if args.delete:
         for f in bad + tmp:
             os.remove(f)
-        print(f'Cancellati {len(bad) + len(tmp)} file. Ora rilancia lo script dei landmark.')
+        print(f'Deleted {len(bad) + len(tmp)} files. Now rerun the landmark script.')
     elif bad or tmp:
-        print('Per cancellarli rilancia con --delete')
+        print('To delete them, rerun with --delete')
 
 
 if __name__ == '__main__':
